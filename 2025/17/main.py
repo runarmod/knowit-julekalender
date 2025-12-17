@@ -1,30 +1,39 @@
-from collections import Counter
-
+from collections import Counter, deque
 
 with open("commands.txt") as f:
     commands = f.read().strip().splitlines()
 
 
+stack = deque()
 stage = Counter()
-count = 0
 
 for command in commands:
     match command:
         case "ROLL ROLL ROLL":
             stage["large"] += 1
         case "ROLL ROLL":
-            stage["medium"] += 1
+            stack.append("medium")
         case "ROLL":
-            stage["small"] += 1
+            stack.append("small")
         case "STACK":
-            if stage["small"] > 0 and stage["half"] > 0:
-                stage["small"] -= 1
-                stage["half"] -= 1
-                stage["full"] += 1
-            elif stage["medium"] > 0 and stage["large"] > 0:
-                stage["medium"] -= 1
-                stage["large"] -= 1
-                stage["half"] += 1
+            if len(stack) == 0:
+                continue
+            ball = stack.pop()
+            match ball:
+                case "medium":
+                    if stage["large"] > 0:
+                        stage["large"] -= 1
+                        stage["half"] += 1
+                    else:
+                        stack.append(ball)
+                case "small":
+                    if stage["half"] > 0:
+                        stage["half"] -= 1
+                        stage["full"] += 1
+                    else:
+                        stack.append(ball)
+                case _:
+                    assert False, f"Unknown ball size: {ball}"
         case "HAT":
             if stage["full_carrot"] > 0:
                 stage["full_carrot"] -= 1
@@ -42,4 +51,5 @@ for command in commands:
         case _:
             assert False, f"Unknown command: {command}"
 
-print(stage["complete"] - 1)  # One snowman melts??
+
+print(stage["complete"])
